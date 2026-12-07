@@ -3,7 +3,7 @@
 // placeholder in order of first appearance. So `def f(preis)` and `def g(brutto)`
 // compare as equal, while builtins and library calls (`round`, `len`, `print`)
 // keep their names and still have to be right.
-var cmNames = (function () {
+window.cmNames = (function () {
   var OPS = ['===', '!==', '**=', '//=', '>>=', '<<=', '==', '!=', '<=', '>=', '=>', '->', ':=',
     '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '**', '//', '&&', '||', '<<', '>>', '++', '--'];
   var DEF_KW = { def: 1, class: 1, function: 1, let: 1, const: 1, var: 1, fn: 1, func: 1, struct: 1, interface: 1, enum: 1 };

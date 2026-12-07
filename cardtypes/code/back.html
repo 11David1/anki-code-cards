@@ -133,14 +133,16 @@ __NAMES_JS__
     var sol = fieldText(document.getElementById('cm-solution'));
     var strict = document.getElementById('cm-strict').checked;
     var ua = lines(user), sa = lines(sol), tr = null, r;
+    var namesErr = '';
     if (document.getElementById('cm-names').checked) {
-      var lang = document.getElementById('cm-lang').innerHTML;
-      var au = cmNames.analyze(ua, lang), as = cmNames.analyze(sa, lang);
-      tr = cmNames.translate(au, as);
-      r = diff(ua, sa, strict, cmNames.placeholders(au), cmNames.placeholders(as));
-    } else {
-      r = diff(ua, sa, strict);
+      try {
+        var lang = document.getElementById('cm-lang').innerHTML;
+        var au = window.cmNames.analyze(ua, lang), as = window.cmNames.analyze(sa, lang);
+        tr = window.cmNames.translate(au, as);
+        r = diff(ua, sa, strict, window.cmNames.placeholders(au), window.cmNames.placeholders(as));
+      } catch (err) { tr = null; namesErr = String(err && err.message || err); }
     }
+    if (!r) r = diff(ua, sa, strict);
     var box = document.getElementById('cm-diff');
     var html = [];
     var k = 0, o = r.out;
@@ -177,7 +179,8 @@ __NAMES_JS__
     sc.textContent = (user.trim() === '' ? 'Nothing entered · ' : '') +
       r.same + ' / ' + r.total + ' lines correct (' + pct + '%)' +
       (wrong ? ' · ' + wrong + ' wrong' : '') +
-      (extra ? ' · ' + extra + ' extra' : '');
+      (extra ? ' · ' + extra + ' extra' : '') +
+      (namesErr ? ' · [Ignore names failed: ' + namesErr + ']' : '');
     return sol;
   }
   var nm = document.getElementById('cm-names');
