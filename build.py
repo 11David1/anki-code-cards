@@ -48,7 +48,8 @@ def bundle_js():
 
 
 def fill(tpl):
-    return tpl.replace("__THEME__", THEME).replace("__MEDIA__", MEDIA)
+    return (tpl.replace("__THEME__", THEME).replace("__MEDIA__", MEDIA)
+            .replace("__NAMES_JS__", read(T / "code" / "names.js")))
 
 
 code_css = read(V / "codemirror.css") + read(V / "theme" / f"{THEME}.css") + read(T / "code" / "style.css")

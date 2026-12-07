@@ -26,10 +26,14 @@ function cmMode(l) {
 <div id="cm-solution" style="display:none">{{Code}}</div>
 <div id="cm-score" class="score"></div>
 <label><input type="checkbox" id="cm-strict"> Strict whitespace comparison</label>
+<label><input type="checkbox" id="cm-names"> Ignore names (functions, parameters, variables)</label>
 <div class="legend">red (-) = your line is wrong · green (+) = correct version · yellow (~) = extra, not an error</div>
 <div id="cm-diff" class="diff"></div>
 <h4>Solution</h4>
 <div id="cm-sol-wrap"><textarea id="cm-sol-view"></textarea></div>
+<script>
+__NAMES_JS__
+</script>
 <script>
 (function () {
   function fieldText(el) {
@@ -67,9 +71,9 @@ function cmMode(l) {
   function esc(s) {
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
-  function diff(a, b, strict) {
-    var A = normAll(a, strict);
-    var B = normAll(b, strict);
+  function diff(a, b, strict, ca, cb) {
+    var A = normAll(ca || a, strict);
+    var B = normAll(cb || b, strict);
     var n = A.length, m = B.length, i, j;
     var L = [];
     for (i = 0; i <= n; i++) { L.push(new Array(m + 1).fill(0)); }
@@ -80,7 +84,7 @@ function cmMode(l) {
     i = 0; j = 0;
     while (i < n || j < m) {
       if (i < n && j < m && A[i] === B[j]) { out.push(['same', a[i]]); same++; i++; j++; }
-      else if (i < n && (j >= m || L[i + 1][j] >= L[i][j + 1])) { out.push(['del', a[i]]); i++; }
+      else if (i < n && (j >= m || L[i + 1][j] >= L[i][j + 1])) { out.push(['del', a[i], i]); i++; }
       else { out.push(['add', b[j]]); j++; }
     }
     var k = 0;
@@ -128,7 +132,15 @@ function cmMode(l) {
     if (!user) { try { user = sessionStorage.getItem('cmAnswer') || ''; } catch (e) { user = ''; } }
     var sol = fieldText(document.getElementById('cm-solution'));
     var strict = document.getElementById('cm-strict').checked;
-    var r = diff(lines(user), lines(sol), strict);
+    var ua = lines(user), sa = lines(sol), tr = null, r;
+    if (document.getElementById('cm-names').checked) {
+      var lang = document.getElementById('cm-lang').innerHTML;
+      var au = cmNames.analyze(ua, lang), as = cmNames.analyze(sa, lang);
+      tr = cmNames.translate(au, as);
+      r = diff(ua, sa, strict, cmNames.placeholders(au), cmNames.placeholders(as));
+    } else {
+      r = diff(ua, sa, strict);
+    }
     var box = document.getElementById('cm-diff');
     var html = [];
     var k = 0, o = r.out;
@@ -136,11 +148,19 @@ function cmMode(l) {
       if (o[k][0] === 'same' || o[k][0] === 'extra') {
         html.push('<div class="d-' + o[k][0] + '">' + esc(o[k][1]) + '</div>'); k++; continue;
       }
-      var dels = [], adds = [];
+      var dels = [], adds = [], delIdx = [];
       while (k < o.length && (o[k][0] === 'del' || o[k][0] === 'add')) {
-        (o[k][0] === 'del' ? dels : adds).push(o[k][1]); k++;
+        if (o[k][0] === 'del') { dels.push(o[k][1]); delIdx.push(o[k][2]); } else adds.push(o[k][1]);
+        k++;
       }
-      var marks = dels.map(function (d, x) { return x < adds.length ? charDiff(d, adds[x]) : null; });
+      var marks = dels.map(function (d, x) {
+        if (x >= adds.length) return null;
+        if (!tr) return charDiff(d, adds[x]);
+        // compare in the solution's names, then map the marks back to the user's text
+        var t = tr[delIdx[x]], cm = charDiff(t.text, adds[x]), back = {};
+        for (var p in cm[0]) back[t.origin[p]] = 1;
+        return [back, cm[1]];
+      });
       dels.forEach(function (d, x) {
         html.push('<div class="d-del">' + (marks[x] ? markUp(d, marks[x][0]) : esc(d)) + '</div>');
       });
@@ -160,8 +180,14 @@ function cmMode(l) {
       (extra ? ' · ' + extra + ' extra' : '');
     return sol;
   }
+  var nm = document.getElementById('cm-names');
+  try { nm.checked = localStorage.getItem('cmIgnoreNames') === '1'; } catch (e) {}
   var sol = render();
   document.getElementById('cm-strict').onchange = render;
+  nm.onchange = function () {
+    try { localStorage.setItem('cmIgnoreNames', nm.checked ? '1' : '0'); } catch (e) {}
+    render();
+  };
   cmLoad(function () {
     var ta = document.getElementById('cm-sol-view');
     if (!ta || ta.dataset.ready) return;

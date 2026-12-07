@@ -10,6 +10,7 @@ Two Anki card types for learning code and terminal commands. Instead of just rev
 - Editor with syntax highlighting, line numbers and auto-indent (CodeMirror)
 - Back side: line-by-line comparison (red = wrong, green = correct version, yellow = extra), wrong characters are highlighted
 - Forgiving: indentation width (2 or 4 spaces), spaces within a line, `'` vs. `"`, `!=` vs. `!==`, `;` at the end of a line
+- Optional **Ignore names**: your own names for functions, parameters and variables don't count as errors (`def tax(price)` = `def vat(gross)`), but builtins like `round` or `len` still have to be right. The setting is remembered.
 - Languages: Python, JavaScript/TypeScript, Java, C, C++, C#, SQL, HTML, CSS, Bash
 - Tab = indent, Shift+Tab = outdent, Ctrl+Enter = flip the card
 
@@ -76,7 +77,8 @@ After making changes, run `python build.py` and import the new `.apkg`. If Anki 
 
 ## Notes
 
-- The comparison is text-based: a **different but correct** solution is shown as wrong. In that case, simply change the "Code" field to your own solution.
+- The comparison is text-based: a **different but correct** solution is shown as wrong. "Ignore names" covers renamed variables and functions; for a different approach, simply change the "Code" field to your own solution.
+- "Ignore names" maps names in order of first appearance. If you introduce variables in a different order than the solution, they won't line up.
 - Tested with Anki Desktop. AnkiDroid should work, AnkiMobile (iOS) is untested.
 
 ## Upgrading from v1.0.0 (German version)
