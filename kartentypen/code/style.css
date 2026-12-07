@@ -1,0 +1,27 @@
+.card { font-family: -apple-system, Segoe UI, sans-serif; font-size: 17px; text-align: left;
+        color: #222; background: #fafafa; padding: 10px; max-width: 900px; margin: 0 auto; }
+.nightMode.card, .night_mode .card { color: #eee; background: #1e1f26; }
+.frage { font-size: 20px; font-weight: 600; margin-bottom: 10px; }
+.CodeMirror { height: auto; font-size: 15px; border-radius: 8px;
+              font-family: Consolas, Menlo, monospace; }
+.CodeMirror-scroll { min-height: 220px; }
+#cm-sol-wrap .CodeMirror-scroll { min-height: 0; }
+.hint { font-size: 12px; opacity: .6; margin-top: 6px; }
+.score { font-size: 18px; font-weight: 600; margin: 10px 0; }
+.ok { color: #2e9e4f; } .bad { color: #d13b3b; }
+.diff { font-family: Consolas, Menlo, monospace; font-size: 14px; border-radius: 8px;
+        background: #282a36; color: #f8f8f2; padding: 8px 0; overflow-x: auto; }
+.diff div { white-space: pre; padding: 0 10px; min-height: 1.3em; }
+.d-same { }
+.d-del { background: rgba(255, 85, 85, .28); }
+.d-add { background: rgba(80, 250, 123, .22); }
+.d-del::before { content: "- "; color: #ff5555; }
+.d-del .hl { background: rgba(255, 85, 85, .75); color: #fff; border-radius: 2px; }
+.d-add .hl { background: rgba(80, 250, 123, .6); color: #000; border-radius: 2px; }
+.d-extra { background: rgba(241, 250, 140, .16); }
+.d-extra::before { content: "~ "; color: #f1fa8c; }
+.d-add::before { content: "+ "; color: #50fa7b; }
+.d-same::before { content: "  "; }
+.legend { font-size: 12px; opacity: .7; margin: 4px 0 8px; }
+label { font-size: 13px; }
+h4 { margin: 16px 0 6px; }

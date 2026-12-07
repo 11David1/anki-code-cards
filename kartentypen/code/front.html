@@ -1,0 +1,59 @@
+
+<script>
+function cmLoad(cb) {
+  if (window.CodeMirror) { cb(); return; }
+  var s = document.createElement('script');
+  s.src = '__MEDIA__';
+  s.onload = cb;
+  document.head.appendChild(s);
+}
+function cmMode(l) {
+  l = (l || '').replace(/<[^>]*>/g, '').trim().toLowerCase();
+  var map = {
+    py: 'python', python: 'python',
+    js: 'javascript', javascript: 'javascript', ts: 'text/typescript', typescript: 'text/typescript',
+    json: 'application/json',
+    bash: 'shell', shell: 'shell', sh: 'shell',
+    java: 'text/x-java', c: 'text/x-csrc', 'c++': 'text/x-c++src', cpp: 'text/x-c++src', 'c#': 'text/x-csharp', csharp: 'text/x-csharp',
+    sql: 'text/x-sql', html: 'htmlmixed', xml: 'xml', css: 'css'
+  };
+  return map[l] || 'python';
+}
+</script>
+
+<div class="frage">{{Frage}}</div>
+<div id="cm-lang" style="display:none">{{Sprache}}</div>
+<textarea id="cm-input"></textarea>
+<div class="hint">Tab = einrücken · Shift+Tab = ausrücken · Strg+Enter = Antwort zeigen</div>
+<script>
+(function () {
+  try { sessionStorage.setItem('cmAnswer', ''); } catch (e) {}
+  window.cmAnswer = '';
+  cmLoad(function () {
+    var ta = document.getElementById('cm-input');
+    if (!ta || ta.dataset.ready) return;
+    ta.dataset.ready = '1';
+    var ed = CodeMirror.fromTextArea(ta, {
+      mode: cmMode(document.getElementById('cm-lang').innerHTML),
+      theme: '__THEME__', lineNumbers: true, indentUnit: 4, tabSize: 4,
+      indentWithTabs: false, matchBrackets: true, autofocus: true, viewportMargin: Infinity,
+      extraKeys: {
+        Tab: function (cm) {
+          if (cm.somethingSelected()) cm.indentSelection('add');
+          else cm.replaceSelection('    ', 'end');
+        },
+        'Shift-Tab': function (cm) { cm.indentSelection('subtract'); },
+        'Ctrl-Enter': function () {
+          if (typeof pycmd === 'function') pycmd('ans');
+          else if (typeof showAnswer === 'function') showAnswer();
+        }
+      }
+    });
+    ed.on('change', function () {
+      window.cmAnswer = ed.getValue();
+      try { sessionStorage.setItem('cmAnswer', window.cmAnswer); } catch (e) {}
+    });
+    setTimeout(function () { ed.refresh(); ed.focus(); }, 50);
+  });
+})();
+</script>

@@ -1,0 +1,177 @@
+
+<script>
+function cmLoad(cb) {
+  if (window.CodeMirror) { cb(); return; }
+  var s = document.createElement('script');
+  s.src = '__MEDIA__';
+  s.onload = cb;
+  document.head.appendChild(s);
+}
+function cmMode(l) {
+  l = (l || '').replace(/<[^>]*>/g, '').trim().toLowerCase();
+  var map = {
+    py: 'python', python: 'python',
+    js: 'javascript', javascript: 'javascript', ts: 'text/typescript', typescript: 'text/typescript',
+    json: 'application/json',
+    bash: 'shell', shell: 'shell', sh: 'shell',
+    java: 'text/x-java', c: 'text/x-csrc', 'c++': 'text/x-c++src', cpp: 'text/x-c++src', 'c#': 'text/x-csharp', csharp: 'text/x-csharp',
+    sql: 'text/x-sql', html: 'htmlmixed', xml: 'xml', css: 'css'
+  };
+  return map[l] || 'python';
+}
+</script>
+
+<div class="frage">{{Frage}}</div>
+<div id="cm-lang" style="display:none">{{Sprache}}</div>
+<div id="cm-solution" style="display:none">{{Code}}</div>
+<div id="cm-score" class="score"></div>
+<label><input type="checkbox" id="cm-strict"> Leerzeichen streng vergleichen</label>
+<div class="legend">rot (-) = deine Zeile falsch · grün (+) = so wäre es richtig · gelb (~) = zusätzlich, kein Fehler</div>
+<div id="cm-diff" class="diff"></div>
+<h4>Lösung</h4>
+<div id="cm-sol-wrap"><textarea id="cm-sol-view"></textarea></div>
+<script>
+(function () {
+  function fieldText(el) {
+    var h = el.innerHTML
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(div|p)>/gi, '\n')
+      .replace(/<[^>]*>/g, '');
+    var t = document.createElement('textarea');
+    t.innerHTML = h;
+    return t.value.replace(/\u00a0/g, ' ').replace(/\t/g, '    ').replace(/\s+$/, '');
+  }
+  function levels(arr) {
+    var w = [];
+    arr.forEach(function (l) {
+      var n = l.replace(/\t/g, '    ').match(/^ */)[0].length;
+      if (w.indexOf(n) < 0) w.push(n);
+    });
+    w.sort(function (x, y) { return x - y; });
+    return arr.map(function (l) {
+      return w.indexOf(l.replace(/\t/g, '    ').match(/^ */)[0].length);
+    });
+  }
+  function normAll(arr, strict) {
+    if (strict) return arr.map(function (l) { return l.replace(/\t/g, '    ').replace(/\s+$/, ''); });
+    var lv = levels(arr);
+    return arr.map(function (l, k) {
+      var t = l.trim().replace(/\s+/g, '').replace(/===/g, '==').replace(/!==/g, '!=')
+        .replace(/'/g, '"').replace(/;$/, '');
+      return lv[k] + '|' + t;
+    });
+  }
+  function lines(s) {
+    return s.replace(/\r/g, '').split('\n').filter(function (l) { return l.trim() !== ''; });
+  }
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function diff(a, b, strict) {
+    var A = normAll(a, strict);
+    var B = normAll(b, strict);
+    var n = A.length, m = B.length, i, j;
+    var L = [];
+    for (i = 0; i <= n; i++) { L.push(new Array(m + 1).fill(0)); }
+    for (i = n - 1; i >= 0; i--)
+      for (j = m - 1; j >= 0; j--)
+        L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    var out = [], same = 0;
+    i = 0; j = 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && A[i] === B[j]) { out.push(['same', a[i]]); same++; i++; j++; }
+      else if (i < n && (j >= m || L[i + 1][j] >= L[i][j + 1])) { out.push(['del', a[i]]); i++; }
+      else { out.push(['add', b[j]]); j++; }
+    }
+    var k = 0;
+    while (k < out.length) {
+      if (out[k][0] === 'same') { k++; continue; }
+      var e = k, hasAdd = false;
+      while (e < out.length && out[e][0] !== 'same') { if (out[e][0] === 'add') hasAdd = true; e++; }
+      if (!hasAdd) for (var q = k; q < e; q++) out[q][0] = 'extra';
+      k = e;
+    }
+    return { out: out, same: same, total: m };
+  }
+  function charDiff(a, b) {
+    var ia = [], ib = [], x, y;
+    for (x = 0; x < a.length; x++) if (!/\s/.test(a[x])) ia.push(x);
+    for (y = 0; y < b.length; y++) if (!/\s/.test(b[y])) ib.push(y);
+    var n = ia.length, m = ib.length, L = [];
+    for (x = 0; x <= n; x++) L.push(new Array(m + 1).fill(0));
+    for (x = n - 1; x >= 0; x--)
+      for (y = m - 1; y >= 0; y--)
+        L[x][y] = a[ia[x]] === b[ib[y]] ? L[x + 1][y + 1] + 1 : Math.max(L[x + 1][y], L[x][y + 1]);
+    var ma = {}, mb = {};
+    ia.forEach(function (p) { ma[p] = 1; });
+    ib.forEach(function (p) { mb[p] = 1; });
+    x = 0; y = 0;
+    while (x < n && y < m) {
+      if (a[ia[x]] === b[ib[y]]) { delete ma[ia[x]]; delete mb[ib[y]]; x++; y++; }
+      else if (L[x + 1][y] >= L[x][y + 1]) x++;
+      else y++;
+    }
+    return [ma, mb];
+  }
+  function markUp(s, m) {
+    var out = '', on = false;
+    for (var p = 0; p < s.length; p++) {
+      var hit = !!m[p];
+      if (hit && !on) { out += '<span class="hl">'; on = true; }
+      if (!hit && on) { out += '</span>'; on = false; }
+      out += esc(s[p]);
+    }
+    return out + (on ? '</span>' : '');
+  }
+  function render() {
+    var user = window.cmAnswer;
+    if (!user) { try { user = sessionStorage.getItem('cmAnswer') || ''; } catch (e) { user = ''; } }
+    var sol = fieldText(document.getElementById('cm-solution'));
+    var strict = document.getElementById('cm-strict').checked;
+    var r = diff(lines(user), lines(sol), strict);
+    var box = document.getElementById('cm-diff');
+    var html = [];
+    var k = 0, o = r.out;
+    while (k < o.length) {
+      if (o[k][0] === 'same' || o[k][0] === 'extra') {
+        html.push('<div class="d-' + o[k][0] + '">' + esc(o[k][1]) + '</div>'); k++; continue;
+      }
+      var dels = [], adds = [];
+      while (k < o.length && (o[k][0] === 'del' || o[k][0] === 'add')) {
+        (o[k][0] === 'del' ? dels : adds).push(o[k][1]); k++;
+      }
+      var marks = dels.map(function (d, x) { return x < adds.length ? charDiff(d, adds[x]) : null; });
+      dels.forEach(function (d, x) {
+        html.push('<div class="d-del">' + (marks[x] ? markUp(d, marks[x][0]) : esc(d)) + '</div>');
+      });
+      adds.forEach(function (a, x) {
+        html.push('<div class="d-add">' + (x < dels.length ? markUp(a, marks[x][1]) : esc(a)) + '</div>');
+      });
+    }
+    box.innerHTML = html.join('');
+    var sc = document.getElementById('cm-score');
+    var pct = r.total ? Math.round(100 * r.same / r.total) : 0;
+    var wrong = r.out.filter(function (x) { return x[0] === 'del'; }).length;
+    var extra = r.out.filter(function (x) { return x[0] === 'extra'; }).length;
+    sc.className = 'score ' + (r.same === r.total && wrong === 0 ? 'ok' : 'bad');
+    sc.textContent = (user.trim() === '' ? 'Nichts eingegeben · ' : '') +
+      r.same + ' / ' + r.total + ' Zeilen richtig (' + pct + ' %)' +
+      (wrong ? ' · ' + wrong + ' falsch' : '') +
+      (extra ? ' · ' + extra + ' zusätzlich' : '');
+    return sol;
+  }
+  var sol = render();
+  document.getElementById('cm-strict').onchange = render;
+  cmLoad(function () {
+    var ta = document.getElementById('cm-sol-view');
+    if (!ta || ta.dataset.ready) return;
+    ta.dataset.ready = '1';
+    ta.value = sol;
+    var v = CodeMirror.fromTextArea(ta, {
+      mode: cmMode(document.getElementById('cm-lang').innerHTML),
+      theme: '__THEME__', lineNumbers: true, readOnly: 'nocursor', viewportMargin: Infinity
+    });
+    setTimeout(function () { v.refresh(); }, 50);
+  });
+})();
+</script>

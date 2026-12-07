@@ -1,0 +1,65 @@
+
+<div class="tag {{Bereich}}">{{Bereich}}</div>
+<div class="frage">{{Aufgabe}}</div>
+<div id="cmd-sol" style="display:none">{{Befehl}}</div>
+<div id="verdict" class="verdict"></div>
+<div class="lbl">Deine Eingabe</div>
+<div id="you" class="res"></div>
+<div class="lbl">Richtig</div>
+<div id="sol" class="res sol"></div>
+<div class="erkl">{{Erklaerung}}</div>
+<script>
+(function () {
+  function txt(el) {
+    var t = document.createElement('textarea');
+    t.innerHTML = el.innerHTML.replace(/<[^>]*>/g, '');
+    return t.value.replace(/\u00a0/g, ' ');
+  }
+  function norm(s) {
+    return s.trim().replace(/\s+/g, ' ').replace(/'/g, '"').replace(/^\$ /, '');
+  }
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function diff(a, b) {
+    var n = a.length, m = b.length, L = [], x, y;
+    for (x = 0; x <= n; x++) L.push(new Array(m + 1).fill(0));
+    for (x = n - 1; x >= 0; x--) for (y = m - 1; y >= 0; y--)
+      L[x][y] = a[x] === b[y] ? L[x + 1][y + 1] + 1 : Math.max(L[x + 1][y], L[x][y + 1]);
+    var ma = {}, mb = {}; for (x = 0; x < n; x++) ma[x] = 1; for (y = 0; y < m; y++) mb[y] = 1;
+    x = 0; y = 0;
+    while (x < n && y < m) {
+      if (a[x] === b[y]) { delete ma[x]; delete mb[y]; x++; y++; }
+      else if (L[x + 1][y] >= L[x][y + 1]) x++; else y++;
+    }
+    return [ma, mb];
+  }
+  function mark(s, m, cls) {
+    var o = '', on = false;
+    for (var p = 0; p < s.length; p++) {
+      var h = !!m[p] && s[p] !== ' ';
+      if (h && !on) { o += '<span class="' + cls + '">'; on = true; }
+      if (!h && on) { o += '</span>'; on = false; }
+      o += esc(s[p]);
+    }
+    return o + (on ? '</span>' : '');
+  }
+  var user = window.cmdAnswer;
+  if (!user) { try { user = sessionStorage.getItem('cmdAnswer') || ''; } catch (e) { user = ''; } }
+  var alts = txt(document.getElementById('cmd-sol')).split('||').map(function (s) { return s.trim(); });
+  var u = norm(user);
+  var hit = alts.some(function (a) { return norm(a) === u; });
+  var v = document.getElementById('verdict');
+  var you = document.getElementById('you');
+  var sol = document.getElementById('sol');
+  if (hit) {
+    v.textContent = '✓ Richtig'; v.className = 'verdict ok';
+    you.className = 'res you-ok'; you.innerHTML = esc(user.trim());
+    sol.innerHTML = esc(alts[0]);
+  } else {
+    var best = alts[0], d = diff(u, norm(best));
+    v.textContent = u ? '✗ Nicht ganz' : '✗ Nichts eingegeben'; v.className = 'verdict bad';
+    you.className = 'res you-bad'; you.innerHTML = u ? mark(u, d[0], 'hl-bad') : '<i>(leer)</i>';
+    sol.innerHTML = mark(norm(best), d[1], 'hl-add') +
+      (alts.length > 1 ? alts.slice(1).map(function (a) { return '<br><span style="opacity:.6">oder </span>' + esc(a); }).join('') : '');
+  }
+})();
+</script>

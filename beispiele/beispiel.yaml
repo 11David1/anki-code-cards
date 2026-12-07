@@ -1,0 +1,35 @@
+# Code-Karten: Frage vorne, Code wird eingetippt und Zeile für Zeile verglichen.
+# sprache: python, js, ts, java, c, cpp, csharp, sql, html, css, bash
+code:
+  - frage: "Summe aller Zahlen einer Liste (ohne <code>sum()</code>)"
+    sprache: python
+    code: |
+      def summe(liste):
+          ergebnis = 0
+          for x in liste:
+              ergebnis += x
+          return ergebnis
+
+  - frage: "Maximum eines Arrays in JavaScript"
+    sprache: js
+    code: |
+      function maximum(arr) {
+        let max = arr[0];
+        for (let x of arr) {
+          if (x > max) max = x;
+        }
+        return max;
+      }
+
+# Befehl-Karten: einzeilige Eingabe. Erzeugt je 2 Karten (Aufgabe -> Befehl, Befehl -> Bedeutung).
+# Mehrere richtige Varianten als Liste angeben.
+befehle:
+  - bereich: Git
+    aufgabe: "Ein Remote-Repo lokal kopieren (Platzhalter <code>&lt;url&gt;</code>)"
+    befehl: "git clone <url>"
+    erklaerung: "Lädt das komplette Repo inkl. Historie herunter."
+
+  - bereich: Linux
+    aufgabe: "Inhalt mit Details und versteckten Dateien anzeigen"
+    befehl: ["ls -la", "ls -al"]
+    erklaerung: "<code>-l</code> = lange Liste, <code>-a</code> = auch versteckte Dateien."

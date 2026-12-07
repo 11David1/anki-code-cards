@@ -1,0 +1,25 @@
+
+<div class="tag {{Bereich}}">{{Bereich}}</div>
+<div class="frage">{{Aufgabe}}</div>
+<div class="cmdline"><span class="prompt">$</span><input id="cmd-in" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+<div class="hint">Enter = prüfen</div>
+<script>
+(function () {
+  var inp = document.getElementById('cmd-in');
+  window.cmdAnswer = '';
+  try { sessionStorage.setItem('cmdAnswer', ''); } catch (e) {}
+  inp.addEventListener('input', function () {
+    window.cmdAnswer = inp.value;
+    try { sessionStorage.setItem('cmdAnswer', inp.value); } catch (e) {}
+  });
+  inp.addEventListener('keydown', function (e) {
+    e.stopPropagation();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (typeof pycmd === 'function') pycmd('ans');
+      else if (typeof showAnswer === 'function') showAnswer();
+    }
+  });
+  setTimeout(function () { inp.focus(); }, 30);
+})();
+</script>
