@@ -1,13 +1,13 @@
 
-<div class="tag {{Bereich}}">{{Bereich}}</div>
-<div class="frage">{{Aufgabe}}</div>
-<div id="cmd-sol" style="display:none">{{Befehl}}</div>
+<div class="tag {{Category}}">{{Category}}</div>
+<div class="question">{{Task}}</div>
+<div id="cmd-sol" style="display:none">{{Command}}</div>
 <div id="verdict" class="verdict"></div>
-<div class="lbl">Deine Eingabe</div>
+<div class="lbl">Your input</div>
 <div id="you" class="res"></div>
-<div class="lbl">Richtig</div>
+<div class="lbl">Correct</div>
 <div id="sol" class="res sol"></div>
-<div class="erkl">{{Erklaerung}}</div>
+<div class="explanation">{{Explanation}}</div>
 <script>
 (function () {
   function txt(el) {
@@ -51,15 +51,15 @@
   var you = document.getElementById('you');
   var sol = document.getElementById('sol');
   if (hit) {
-    v.textContent = '✓ Richtig'; v.className = 'verdict ok';
+    v.textContent = '✓ Correct'; v.className = 'verdict ok';
     you.className = 'res you-ok'; you.innerHTML = esc(user.trim());
     sol.innerHTML = esc(alts[0]);
   } else {
     var best = alts[0], d = diff(u, norm(best));
-    v.textContent = u ? '✗ Nicht ganz' : '✗ Nichts eingegeben'; v.className = 'verdict bad';
-    you.className = 'res you-bad'; you.innerHTML = u ? mark(u, d[0], 'hl-bad') : '<i>(leer)</i>';
+    v.textContent = u ? '✗ Not quite' : '✗ Nothing entered'; v.className = 'verdict bad';
+    you.className = 'res you-bad'; you.innerHTML = u ? mark(u, d[0], 'hl-bad') : '<i>(empty)</i>';
     sol.innerHTML = mark(norm(best), d[1], 'hl-add') +
-      (alts.length > 1 ? alts.slice(1).map(function (a) { return '<br><span style="opacity:.6">oder </span>' + esc(a); }).join('') : '');
+      (alts.length > 1 ? alts.slice(1).map(function (a) { return '<br><span style="opacity:.6">or </span>' + esc(a); }).join('') : '');
   }
 })();
 </script>

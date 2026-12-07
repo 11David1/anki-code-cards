@@ -1,0 +1,35 @@
+# Code cards: question on the front, code is typed in and compared line by line.
+# language: python, js, ts, java, c, cpp, csharp, sql, html, css, bash
+code:
+  - question: "Sum of all numbers in a list (without <code>sum()</code>)"
+    language: python
+    code: |
+      def total(numbers):
+          result = 0
+          for x in numbers:
+              result += x
+          return result
+
+  - question: "Maximum of an array in JavaScript"
+    language: js
+    code: |
+      function maximum(arr) {
+        let max = arr[0];
+        for (let x of arr) {
+          if (x > max) max = x;
+        }
+        return max;
+      }
+
+# Command cards: single-line input. Each creates 2 cards (task -> command, command -> meaning).
+# Give multiple correct variants as a list.
+commands:
+  - category: Git
+    task: "Copy a remote repo locally (placeholder <code>&lt;url&gt;</code>)"
+    command: "git clone <url>"
+    explanation: "Downloads the complete repo including its history."
+
+  - category: Linux
+    task: "List contents with details and hidden files"
+    command: ["ls -la", "ls -al"]
+    explanation: "<code>-l</code> = long listing, <code>-a</code> = include hidden files."

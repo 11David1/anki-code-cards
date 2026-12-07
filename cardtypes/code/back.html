@@ -21,14 +21,14 @@ function cmMode(l) {
 }
 </script>
 
-<div class="frage">{{Frage}}</div>
-<div id="cm-lang" style="display:none">{{Sprache}}</div>
+<div class="question">{{Question}}</div>
+<div id="cm-lang" style="display:none">{{Language}}</div>
 <div id="cm-solution" style="display:none">{{Code}}</div>
 <div id="cm-score" class="score"></div>
-<label><input type="checkbox" id="cm-strict"> Leerzeichen streng vergleichen</label>
-<div class="legend">rot (-) = deine Zeile falsch · grün (+) = so wäre es richtig · gelb (~) = zusätzlich, kein Fehler</div>
+<label><input type="checkbox" id="cm-strict"> Strict whitespace comparison</label>
+<div class="legend">red (-) = your line is wrong · green (+) = correct version · yellow (~) = extra, not an error</div>
 <div id="cm-diff" class="diff"></div>
-<h4>Lösung</h4>
+<h4>Solution</h4>
 <div id="cm-sol-wrap"><textarea id="cm-sol-view"></textarea></div>
 <script>
 (function () {
@@ -154,10 +154,10 @@ function cmMode(l) {
     var wrong = r.out.filter(function (x) { return x[0] === 'del'; }).length;
     var extra = r.out.filter(function (x) { return x[0] === 'extra'; }).length;
     sc.className = 'score ' + (r.same === r.total && wrong === 0 ? 'ok' : 'bad');
-    sc.textContent = (user.trim() === '' ? 'Nichts eingegeben · ' : '') +
-      r.same + ' / ' + r.total + ' Zeilen richtig (' + pct + ' %)' +
-      (wrong ? ' · ' + wrong + ' falsch' : '') +
-      (extra ? ' · ' + extra + ' zusätzlich' : '');
+    sc.textContent = (user.trim() === '' ? 'Nothing entered · ' : '') +
+      r.same + ' / ' + r.total + ' lines correct (' + pct + '%)' +
+      (wrong ? ' · ' + wrong + ' wrong' : '') +
+      (extra ? ' · ' + extra + ' extra' : '');
     return sol;
   }
   var sol = render();

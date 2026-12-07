@@ -21,10 +21,10 @@ function cmMode(l) {
 }
 </script>
 
-<div class="frage">{{Frage}}</div>
-<div id="cm-lang" style="display:none">{{Sprache}}</div>
+<div class="question">{{Question}}</div>
+<div id="cm-lang" style="display:none">{{Language}}</div>
 <textarea id="cm-input"></textarea>
-<div class="hint">Tab = einrücken · Shift+Tab = ausrücken · Strg+Enter = Antwort zeigen</div>
+<div class="hint">Tab = indent · Shift+Tab = outdent · Ctrl+Enter = show answer</div>
 <script>
 (function () {
   try { sessionStorage.setItem('cmAnswer', ''); } catch (e) {}

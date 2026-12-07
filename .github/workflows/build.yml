@@ -15,5 +15,5 @@ jobs:
       - run: python build.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Code-Kartentypen
-          path: dist/Code-Kartentypen.apkg
+          name: Code-Card-Types
+          path: dist/Code-Card-Types.apkg

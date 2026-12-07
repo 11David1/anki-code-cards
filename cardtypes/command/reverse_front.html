@@ -1,0 +1,10 @@
+
+<div class="tag {{Category}}">{{Category}}</div>
+<div class="question">What does this command do?</div>
+<div class="big" id="rev-cmd">{{Command}}</div>
+<script>
+(function () {
+  var el = document.getElementById('rev-cmd');
+  if (el) el.innerHTML = el.innerHTML.split('||')[0].trim();
+})();
+</script>

@@ -1,7 +1,7 @@
 .card { font-family: -apple-system, Segoe UI, sans-serif; font-size: 17px; text-align: left;
         color: #222; background: #fafafa; padding: 10px; max-width: 900px; margin: 0 auto; }
 .nightMode.card, .night_mode .card { color: #eee; background: #1e1f26; }
-.frage { font-size: 20px; font-weight: 600; margin-bottom: 10px; }
+.question { font-size: 20px; font-weight: 600; margin-bottom: 10px; }
 .CodeMirror { height: auto; font-size: 15px; border-radius: 8px;
               font-family: Consolas, Menlo, monospace; }
 .CodeMirror-scroll { min-height: 220px; }
