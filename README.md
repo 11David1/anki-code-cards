@@ -78,7 +78,7 @@ After making changes, run `python build.py` and import the new `.apkg`. If Anki 
 ## Notes
 
 - The comparison is text-based: a **different but correct** solution is shown as wrong. "Ignore names" covers renamed variables and functions; for a different approach, simply change the "Code" field to your own solution.
-- "Ignore names" maps names in order of first appearance. If you introduce variables in a different order than the solution, they won't line up.
+- "Ignore names" replaces every name that isn't a keyword or builtin with the same placeholder, line by line. A typo or a different order only affects its own line, but it also can't catch a mixed-up or misspelled variable name (`nett0` instead of `netto`, `a - b` instead of `b - a`). Turn it off when you want to check names exactly.
 - Tested with Anki Desktop. AnkiDroid should work, AnkiMobile (iOS) is untested.
 
 ## Upgrading from v1.0.0 (German version)

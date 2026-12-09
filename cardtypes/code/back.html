@@ -83,7 +83,7 @@ __NAMES_JS__
     while (i < n || j < m) {
       if (i < n && j < m && A[i] === B[j]) { out.push(['same', a[i]]); same++; i++; j++; }
       else if (i < n && (j >= m || L[i + 1][j] >= L[i][j + 1])) { out.push(['del', a[i], i]); i++; }
-      else { out.push(['add', b[j]]); j++; }
+      else { out.push(['add', b[j], j]); j++; }
     }
     var k = 0;
     while (k < out.length) {
@@ -130,15 +130,15 @@ __NAMES_JS__
     if (!user) { try { user = sessionStorage.getItem('cmAnswer') || ''; } catch (e) { user = ''; } }
     var sol = fieldText(document.getElementById('cm-solution'));
     var strict = document.getElementById('cm-strict').checked;
-    var ua = lines(user), sa = lines(sol), tr = null, r;
+    var ua = lines(user), sa = lines(sol), mu = null, ms = null, r;
     var namesErr = '';
     if (document.getElementById('cm-names').checked) {
       try {
         var lang = document.getElementById('cm-lang').innerHTML;
-        var au = window.cmNames.analyze(ua, lang), as = window.cmNames.analyze(sa, lang);
-        tr = window.cmNames.translate(au, as);
-        r = diff(ua, sa, strict, window.cmNames.placeholders(au), window.cmNames.placeholders(as));
-      } catch (err) { tr = null; namesErr = String(err && err.message || err); }
+        mu = window.cmNames.mask(ua, lang); ms = window.cmNames.mask(sa, lang);
+        function txt(m) { return m.map(function (x) { return x.text; }); }
+        r = diff(ua, sa, strict, txt(mu), txt(ms));
+      } catch (err) { mu = ms = null; namesErr = String(err && err.message || err); }
     }
     if (!r) r = diff(ua, sa, strict);
     var box = document.getElementById('cm-diff');
@@ -148,18 +148,23 @@ __NAMES_JS__
       if (o[k][0] === 'same' || o[k][0] === 'extra') {
         html.push('<div class="d-' + o[k][0] + '">' + esc(o[k][1]) + '</div>'); k++; continue;
       }
-      var dels = [], adds = [], delIdx = [];
+      var dels = [], adds = [], delIdx = [], addIdx = [];
       while (k < o.length && (o[k][0] === 'del' || o[k][0] === 'add')) {
-        if (o[k][0] === 'del') { dels.push(o[k][1]); delIdx.push(o[k][2]); } else adds.push(o[k][1]);
+        if (o[k][0] === 'del') { dels.push(o[k][1]); delIdx.push(o[k][2]); }
+        else { adds.push(o[k][1]); addIdx.push(o[k][2]); }
         k++;
       }
       var marks = dels.map(function (d, x) {
         if (x >= adds.length) return null;
-        if (!tr) return charDiff(d, adds[x]);
-        // compare in the solution's names, then map the marks back to the user's text
-        var t = tr[delIdx[x]], cm = charDiff(t.text, adds[x]), back = {};
-        for (var p in cm[0]) back[t.origin[p]] = 1;
-        return [back, cm[1]];
+        if (!mu) return charDiff(d, adds[x]);
+        // compare the masked lines, then map the marks back to the original text
+        var u = mu[delIdx[x]], v = ms[addIdx[x]], cm = charDiff(u.text, v.text);
+        function back(marks, origin) {
+          var res = {};
+          for (var p in marks) for (var c = origin[p][0]; c < origin[p][1]; c++) res[c] = 1;
+          return res;
+        }
+        return [back(cm[0], u.origin), back(cm[1], v.origin)];
       });
       dels.forEach(function (d, x) {
         html.push('<div class="d-del">' + (marks[x] ? markUp(d, marks[x][0]) : esc(d)) + '</div>');

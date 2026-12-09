@@ -1,14 +1,11 @@
-// Name normalization for "Ignore names": every name the snippet itself defines
-// (function, parameters, variables, loop variables, ...) is replaced by a numbered
-// placeholder in order of first appearance. So `def f(preis)` and `def g(brutto)`
-// compare as equal, while builtins and library calls (`round`, `len`, `print`)
-// keep their names and still have to be right.
+// Name normalization for "Ignore names": every identifier that is not a keyword or
+// builtin (and not an attribute after a dot) becomes the same placeholder `_`.
+// So `def f(preis)` and `def g(brutto)` compare as equal, while keywords and builtins
+// (`def`, `return`, `round`, `len`, `.append`) keep their names and still have to be right.
+// Each line is masked on its own, so a typo or a different order only affects its own line.
 window.cmNames = (function () {
   var OPS = ['===', '!==', '**=', '//=', '>>=', '<<=', '==', '!=', '<=', '>=', '=>', '->', ':=',
     '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '**', '//', '&&', '||', '<<', '>>', '++', '--'];
-  var DEF_KW = { def: 1, class: 1, function: 1, let: 1, const: 1, var: 1, fn: 1, func: 1, struct: 1, interface: 1, enum: 1 };
-  var NOT_TYPE = { return: 1, new: 1, if: 1, while: 1, for: 1, switch: 1, catch: 1, else: 1, throw: 1,
-    await: 1, yield: 1, not: 1, and: 1, or: 1, in: 1, is: 1, typeof: 1, delete: 1, case: 1, print: 1 };
 
   function tokenize(src, lang) {
     var hashCom = /^(py|python|bash|shell|sh)$/.test(lang);
@@ -51,124 +48,53 @@ window.cmNames = (function () {
     return t.filter(function (x) { return x.type !== 'com'; });
   }
 
-  // index of the token closing the bracket opened at t[o]
-  function closing(t, o) {
-    var d = 0;
-    for (var k = o; k < t.length; k++) {
-      if (/^[([{]$/.test(t[k].v) && t[k].type === 'op') d++;
-      else if (/^[)\]}]$/.test(t[k].v) && t[k].type === 'op' && --d === 0) return k;
-    }
-    return t.length - 1;
+  var WORDS = {
+    python: 'False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case self cls ' +
+      'abs all any ascii bin bool breakpoint bytearray bytes callable chr classmethod compile complex delattr dict dir divmod enumerate eval exec filter float format frozenset getattr globals hasattr hash help hex id input int isinstance issubclass iter len list locals map max memoryview min next object oct open ord pow print property range repr reversed round set setattr slice sorted staticmethod str sum super tuple type vars zip ' +
+      'Exception ValueError TypeError KeyError IndexError ZeroDivisionError StopIteration RuntimeError NotImplementedError AttributeError NameError math random time datetime os sys re json',
+    js: 'break case catch class const continue debugger default delete do else export extends false finally for function if import in instanceof let new null of return static super switch this throw true try typeof undefined var void while with yield async await ' +
+      'console Math JSON Object Array String Number Boolean Date Promise Map Set Symbol Error NaN Infinity parseInt parseFloat isNaN document window require module exports',
+    java: 'abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for if implements import instanceof int interface long native new null package private protected public return short static super switch synchronized this throw throws try void volatile while true false var ' +
+      'String System Math Integer Double Boolean Character Object List ArrayList Map HashMap Set HashSet Arrays Scanner out in println print printf main length ' +
+      'auto signed unsigned sizeof struct typedef union include define std cout cin endl printf scanf',
+    shell: 'if then else elif fi for in do done while until case esac function return echo cd ls pwd mkdir rm cp mv cat grep export local read exit sudo git',
+    sql: 'select from where insert into values update set delete create table drop alter add and or not null is in like between order by group having join inner left right outer on as distinct limit count sum avg min max primary key foreign references'
+  };
+  var ALIAS = { py: 'python', python: 'python', javascript: 'js', js: 'js', typescript: 'js', ts: 'js', node: 'js',
+    java: 'java', c: 'java', cpp: 'java', 'c++': 'java', csharp: 'java', 'c#': 'java', cs: 'java',
+    bash: 'shell', sh: 'shell', shell: 'shell', zsh: 'shell', sql: 'sql' };
+
+  function keepSet(lang) {
+    var key = ALIAS[lang], words = key ? WORDS[key] : Object.keys(WORDS).map(function (k) { return WORDS[k]; }).join(' ');
+    var set = {};
+    words.split(' ').forEach(function (w) { set[w] = 1; });
+    return { set: set, ci: key === 'sql' || !key };                              // SQL keywords are case-insensitive
   }
 
-  // parameter names inside (...) from t[a] to t[b] (exclusive brackets) or up to a ':' for lambda
-  function params(t, a, b, bound) {
-    var d = 0, piece = [];
-    function flush() {
-      var last = null;
-      for (var k = 0; k < piece.length; k++) {
-        if (piece[k].type === 'op' && (piece[k].v === '=' || piece[k].v === ':')) break;
-        if (piece[k].type === 'id') last = piece[k];
-      }
-      if (last) bound[last.v] = 1;
-      piece = [];
-    }
-    for (var k = a; k < b; k++) {
-      var x = t[k];
-      if (x.type === 'op' && /^[([{]$/.test(x.v)) d++;
-      if (x.type === 'op' && /^[)\]}]$/.test(x.v)) d--;
-      if (d === 0 && x.type === 'op' && x.v === ',') flush(); else piece.push(x);
-    }
-    flush();
+  function isKept(name, keep) {
+    return keep.set[name] === 1 || (keep.ci && keep.set[name.toLowerCase()] === 1) || /^__\w+__$/.test(name);
   }
 
-  function findBound(t) {
-    var bound = {}, k, x, p, nx;
-    var parenOwner = []; // for each open '(' : token before it
-    for (k = 0; k < t.length; k++) {
-      x = t[k]; p = t[k - 1]; nx = t[k + 1];
-      if (x.type === 'op' && x.v === '(') {
-        parenOwner.push(p ? p.v : '');
-        var cl = closing(t, k), after = t[cl + 1];
-        // def name(...), function name(...), Java/C: Type name(...) {
-        var headerName = p && p.type === 'id' && ((t[k - 2] && DEF_KW[t[k - 2].v]) ||
-          (t[k - 2] && t[k - 2].type === 'id' && !NOT_TYPE[t[k - 2].v] && after && after.v === '{'));
-        if (headerName) { bound[p.v] = 1; if (t[k - 2].v !== 'class') params(t, k + 1, cl, bound); }
-        else if (p && (p.v === 'function')) params(t, k + 1, cl, bound);            // function (a, b)
-        else if (after && after.v === '=>') params(t, k + 1, cl, bound);            // (a, b) => ...
-        continue;
-      }
-      if (x.type === 'op' && x.v === ')') { parenOwner.pop(); continue; }
-      if (x.type !== 'id') continue;
-      if (p && p.type === 'op' && p.v === '.') continue;                            // obj.attr
-      if (p && DEF_KW[p.v]) { bound[x.v] = 1; continue; }                           // def/let/const/class x
-      if (p && /^(as)$/.test(p.v)) { bound[x.v] = 1; continue; }                    // import a as b, except E as e
-      if (nx && nx.v === '=>') { bound[x.v] = 1; continue; }                        // x => ...
-      if (x.v === 'lambda') {
-        for (var e = k + 1; e < t.length && t[e].v !== ':'; e++);
-        params(t, k + 1, e, bound); continue;
-      }
-      if (x.v === 'for') {                                                          // for a, b in / for x of
-        var fv = [];
-        for (var f = k + 1; f < t.length && !/^(in|of|:|;|=)$/.test(t[f].v); f++)
-          if (t[f].type === 'id' && !/^(const|let|var|final|auto)$/.test(t[f].v)) fv.push(t[f].v);
-        var term = t[f] ? t[f].v : '';
-        if (term === 'in' || term === 'of') fv.forEach(function (v) { bound[v] = 1; });
-        else if (term === ':' && fv.length) bound[fv[fv.length - 1]] = 1;          // Java: for (String s : list)
-        continue;
-      }
-      // x = ..., a, b = ... (at statement level or in for(...) headers)
-      var depthOk = parenOwner.length === 0 || parenOwner[parenOwner.length - 1] === 'for';
-      if (!depthOk) continue;
-      var j = k + 1;
-      while (t[j] && t[j].v === ',' && t[j + 1] && t[j + 1].type === 'id') j += 2;
-      if (t[j] && t[j].type === 'op' && t[j].v === '=') {
-        for (var g = k; g < j; g += 2) bound[t[g].v] = 1;
-      }
-    }
-    return bound;
-  }
-
-  function analyze(lines, lang) {
+  // per line: masked text + for each masked char the [start, end) range in the original line
+  function mask(lines, lang) {
     lang = (lang || '').replace(/<[^>]*>/g, '').trim().toLowerCase();
-    var t = tokenize(lines.join('\n'), lang);
-    var bound = findBound(t), idx = {}, names = [], ids = [];
-    t.forEach(function (x, k) {
-      if (x.type !== 'id' || !bound[x.v] || (t[k - 1] && t[k - 1].v === '.')) return;
-      if (/^__\w+__$/.test(x.v)) return;                                          // __init__ etc. are fixed names
-      if (!(x.v in idx)) { idx[x.v] = names.length; names.push(x.v); }
-      ids.push(x);
-    });
-    return { lines: lines, ids: ids, idx: idx, names: names };
-  }
-
-  // rewrite each line; repl(i, name) returns the replacement for the i-th defined name
-  function rewrite(an, repl) {
-    var out = an.lines.map(function (l) { return { text: '', origin: [], pos: 0, src: l }; });
+    var t = tokenize(lines.join('\n'), lang), keep = keepSet(lang);
+    var out = lines.map(function (l) { return { text: '', origin: [], pos: 0, src: l }; });
     function copy(o, upto) {
-      for (; o.pos < upto; o.pos++) { o.text += o.src[o.pos]; o.origin.push(o.pos); }
+      for (; o.pos < upto; o.pos++) { o.text += o.src[o.pos]; o.origin.push([o.pos, o.pos + 1]); }
     }
-    an.ids.forEach(function (x) {
+    t.forEach(function (x, k) {
+      if (x.type !== 'id' || isKept(x.v, keep)) return;
+      var p = t[k - 1];
+      if (p && p.type === 'op' && p.v === '.') return;                           // obj.append, self.x
       var o = out[x.line];
       copy(o, x.col);
-      var r = repl(an.idx[x.v], x.v), len = x.v.length;
-      for (var c = 0; c < r.length; c++) { o.text += r[c]; o.origin.push(x.col + Math.min(c, len - 1)); }
-      o.pos = x.col + len;
+      o.text += '_'; o.origin.push([x.col, x.col + x.v.length]);
+      o.pos = x.col + x.v.length;
     });
     out.forEach(function (o) { copy(o, o.src.length); });
-    return out;
+    return out.map(function (o) { return { text: o.text, origin: o.origin }; });
   }
 
-  return {
-    analyze: analyze,
-    // lines with placeholders, for comparison
-    placeholders: function (an) {
-      return rewrite(an, function (i) { return '§' + i; }).map(function (o) { return o.text; });
-    },
-    // user lines rewritten to the solution's names (+ map back to the original columns)
-    translate: function (an, sol) {
-      return rewrite(an, function (i, name) { return i < sol.names.length ? sol.names[i] : name; });
-    },
-    _tokenize: tokenize
-  };
+  return { mask: mask, _tokenize: tokenize };
 })();
